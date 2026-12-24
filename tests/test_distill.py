@@ -82,6 +82,13 @@ class DistillTests(unittest.TestCase):
         self.assertEqual(manifest["counts"]["accepted"], 1)
         self.assertEqual(manifest["counts"]["quarantined"], 1)
 
+    def test_near_duplicate_is_quarantined(self):
+        self.write_run("r1")
+        self.write_run("r2", prompt="Write a deterministic parser.")
+        manifest = distill(self.runs, self.out, "sft", self.policy)
+        self.assertEqual(manifest["counts"]["accepted"], 1)
+        self.assertEqual(manifest["counts"]["quarantined"], 1)
+
     def test_eval_overlap_is_quarantined(self):
         self.write_run(changed_paths=["eval/answers.json"])
         manifest = distill(self.runs, self.out, "sft", self.policy)
