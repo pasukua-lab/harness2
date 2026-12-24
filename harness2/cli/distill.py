@@ -12,6 +12,10 @@ from ..distill import distill
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == "distill":
+        argv = argv[1:]
     parser = argparse.ArgumentParser(prog="harness distill", description=__doc__)
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
