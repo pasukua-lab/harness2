@@ -289,11 +289,11 @@ def distill(runs: Path, out: Path, fmt: str, policy_path: Path, dry_run: bool = 
                 "reasons": ["required_training_fields_missing"],
             })
             continue
-        digest = _canonical_hash(row)
-        row["content_sha256"] = digest
         row["run_ref"] = str(run_dir)
         row["verification_ref"] = str(run_dir / "verification.json") if (run_dir / "verification.json").exists() else clean.get("verification_refs", [])
         row["lineage_ref"] = clean.get("lineage_ref") or clean.get("lineage", {})
+        digest = _canonical_hash(row)
+        row["content_sha256"] = digest
         canonical_text = json.dumps(row, sort_keys=True, ensure_ascii=False)
         threshold = float(policy.get("near_duplicate_threshold", 0.96))
         if digest in seen_hashes or _near_duplicate(canonical_text, seen_text, threshold):
@@ -326,9 +326,11 @@ def distill(runs: Path, out: Path, fmt: str, policy_path: Path, dry_run: bool = 
                         and not _scope_reasons(r, policy)), None)
             if good and bad:
                 good_dir, good_record = good
-                _, bad_record = bad
-                chosen, chosen_reasons = redact(good_record.get("answer") or good_record.get("output") or "")
-                rejected, rejected_reasons = redact(bad_record.get("answer") or bad_record.get("output") or "")
+                bad_dir, bad_record = bad
+                clean_good, chosen_reasons = redact(_payload(good_record, good_dir))
+                clean_bad, rejected_reasons = redact(_payload(bad_record, bad_dir))
+                chosen = clean_good.get("answer") or clean_good.get("output") or ""
+                rejected = clean_bad.get("answer") or clean_bad.get("output") or ""
                 if chosen_reasons or rejected_reasons or not chosen or not rejected:
                     continue
                 pair = {"task_id": task_id, "chosen": chosen, "rejected": rejected,
