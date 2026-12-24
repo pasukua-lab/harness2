@@ -1,0 +1,9 @@
+{
+  "allowed_licenses": ["Apache-2.0", "MIT", "BSD-3-Clause"],
+  "allowed_model_families": ["commercial-approved", "open-weights-approved"],
+  "require_lineage_refs": true,
+  "allowed_paths": ["**"],
+  "denied_paths": [".env", "**/.env", "**/secrets/**", "**/credentials/**"],
+  "eval_paths": ["**/eval/**", "**/test_answers/**", "**/gold/**"],
+  "near_duplicate_threshold": 0.96
+}
