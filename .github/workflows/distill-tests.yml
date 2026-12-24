@@ -1,0 +1,36 @@
+name: Distillation tests
+
+on:
+  pull_request:
+    paths:
+      - "harness2/distill.py"
+      - "harness2/cli/distill.py"
+      - "tests/test_distill.py"
+      - "pyproject.toml"
+      - ".github/workflows/distill-tests.yml"
+  push:
+    branches: [main, feature/deterministic-dataset-distillation]
+    paths:
+      - "harness2/distill.py"
+      - "harness2/cli/distill.py"
+      - "tests/test_distill.py"
+      - "pyproject.toml"
+      - ".github/workflows/distill-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install --no-deps -e .
+      - name: Run distillation tests
+        run: python -m unittest tests.test_distill -v
+      - name: Check CLI
+        run: harness distill --help
