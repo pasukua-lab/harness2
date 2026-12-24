@@ -213,6 +213,28 @@ def _candidate_records(runs_dir: Path):
                                 break
                             except (OSError, ValueError):
                                 pass
+                    if not run_record:
+                        # Native Harness II rollout directories keep the selected
+                        # deliverable and full trajectory as plain-text artifacts.
+                        answer_file = run_dir / "answer.txt"
+                        trajectory_file = run_dir / "trajectory.md"
+                        task_candidates = (
+                            run_dir / "task.md",
+                            run_dir.parent / "task.md",
+                            path.parent / "task.md",
+                            path.parent / "context" / "task.md",
+                        )
+                        if answer_file.is_file():
+                            run_record["answer"] = answer_file.read_text(encoding="utf-8")
+                        if trajectory_file.is_file():
+                            run_record["steps"] = [{
+                                "type": "trajectory",
+                                "content": trajectory_file.read_text(encoding="utf-8"),
+                            }]
+                        for task_file in task_candidates:
+                            if task_file.is_file():
+                                run_record["prompt"] = task_file.read_text(encoding="utf-8")
+                                break
                     records.append((run_dir, {
                         **run_record, **selection, "task_id": data.get("task_id"),
                         "mode": mode, "summary_ref": str(path),
