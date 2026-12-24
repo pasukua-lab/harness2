@@ -192,8 +192,16 @@ def _candidate_records(runs_dir: Path):
                     run_dir = Path(selection["chosen_run_dir"])
                     if not run_dir.is_absolute():
                         run_dir = (path.parent / run_dir).resolve()
+                    run_record = {}
+                    for candidate in (run_dir / "run.json", run_dir / "result.json"):
+                        if candidate.is_file():
+                            try:
+                                run_record = _read(candidate)
+                                break
+                            except (OSError, ValueError):
+                                pass
                     records.append((run_dir, {
-                        **selection, "task_id": data.get("task_id"),
+                        **run_record, **selection, "task_id": data.get("task_id"),
                         "mode": mode, "summary_ref": str(path),
                     }))
         elif path.name in {"run.json", "result.json"}:
@@ -303,21 +311,31 @@ def distill(runs: Path, out: Path, fmt: str, policy_path: Path, dry_run: bool = 
                 if value:
                     artifact_notes.append((folder, task_id, value))
     if fmt == "dpo":
-        by_task = {}
-        for _, record in candidates:
+        by_task: dict[str, list[tuple[Path, dict]]] = {}
+        for run_dir, record in candidates:
             task = str(record.get("task_id") or "")
             if task:
-                by_task.setdefault(task, []).append(record)
+                by_task.setdefault(task, []).append((run_dir, record))
         pairs = []
         for task_id, records in sorted(by_task.items()):
-            good = next((r for r in records if _verification(r, Path("."))[0]), None)
-            bad = next((r for r in records if not _verification(r, Path("."))[0]), None)
+            good = next(((d, r) for d, r in records
+                         if _verification(r, d)[0] and not _policy_reasons(r, policy)
+                         and not _scope_reasons(r, policy)), None)
+            bad = next(((d, r) for d, r in records
+                        if not _verification(r, d)[0] and not _policy_reasons(r, policy)
+                        and not _scope_reasons(r, policy)), None)
             if good and bad:
-                pair = {"task_id": task_id, "chosen": good.get("answer") or good.get("output"),
-                        "rejected": bad.get("answer") or bad.get("output"),
+                good_dir, good_record = good
+                _, bad_record = bad
+                chosen, chosen_reasons = redact(good_record.get("answer") or good_record.get("output") or "")
+                rejected, rejected_reasons = redact(bad_record.get("answer") or bad_record.get("output") or "")
+                if chosen_reasons or rejected_reasons or not chosen or not rejected:
+                    continue
+                pair = {"task_id": task_id, "chosen": chosen, "rejected": rejected,
                         "review_status": "unreviewed",
-                        "lineage_ref": good.get("lineage", {}),
-                        "verification_refs": good.get("verification_refs", [])}
+                        "lineage_ref": good_record.get("lineage_ref") or good_record.get("lineage", {}),
+                        "verification_refs": good_record.get("verification_refs", []),
+                        "run_ref": str(good_dir)}
                 pair["content_sha256"] = _canonical_hash(pair)
                 pairs.append(pair)
         accepted = pairs
