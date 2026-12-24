@@ -180,6 +180,22 @@ Repeat the same command to resume. Use a new `HARNESS2_RUNS_DIR` when changing
 models or task selection. See [results and resume](docs/EXPERIMENTS.md#results-and-resume)
 for details; each command also supports `--help`.
 
+## Post-run dataset distillation
+
+Distill only verified, policy-compliant Harness II runs into SFT, tool-trajectory,
+or optional DPO datasets. The standalone `harness distill` command does not depend
+on Harness Studio and makes no model/API calls. See
+[the distillation guide](docs/DISTILLATION.md) and
+[the example policy](distill-policy.example.json).
+
+```bash
+harness distill --runs runs/ --out distilled/ --format sft --policy distill-policy.json
+```
+
+Unverified, out-of-policy, secret/PII-bearing, out-of-scope, eval-overlapping, and
+duplicate runs are quarantined with explicit reasons. Review the quarantine and
+manifest before using exported rows for training.
+
 ## Citation
 
 ```bibtex
