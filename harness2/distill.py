@@ -87,9 +87,12 @@ def _status_pass(value: Any) -> bool:
     if isinstance(value, str):
         return value.lower() in {"pass", "passed", "success", "successful", "ok"}
     if isinstance(value, dict):
-        return value.get("passed") is True or value.get("status", "").lower() in {
-            "pass", "passed", "success", "successful", "ok"
-        }
+        status = value.get("status")
+        return value.get("passed") is True or (
+            isinstance(status, str) and status.lower() in {
+                "pass", "passed", "success", "successful", "ok"
+            }
+        )
     return False
 
 
@@ -142,8 +145,18 @@ def _policy_reasons(run: dict, policy: dict) -> list[str]:
     return reasons
 
 
+def _changed_paths(run: dict) -> list[str]:
+    changed = run.get("changed_paths")
+    if changed is None:
+        diff = run.get("diff")
+        changed = diff.get("paths", []) if isinstance(diff, dict) else diff
+    if isinstance(changed, str):
+        return [changed]
+    return list(changed or [])
+
+
 def _scope_reasons(run: dict, policy: dict) -> list[str]:
-    changed = run.get("changed_paths") or (run.get("diff") or {}).get("paths") or []
+    changed = _changed_paths(run)
     allowed = policy.get("allowed_paths", ["**"])
     denied = policy.get("denied_paths", [])
     reasons = []
@@ -265,7 +278,7 @@ def distill(runs: Path, out: Path, fmt: str, policy_path: Path, dry_run: bool = 
         reasons.extend(verify_reasons)
         reasons.extend(_policy_reasons(run, policy))
         reasons.extend(_scope_reasons(run, policy))
-        changed = run.get("changed_paths") or (run.get("diff") or {}).get("paths") or []
+        changed = _changed_paths(run)
         if any(any(fnmatch.fnmatch(str(p), pattern) for pattern in eval_paths) for p in changed):
             reasons.append("eval_data_overlap")
         clean, hygiene_reasons = redact(_payload(run, run_dir))
