@@ -219,7 +219,7 @@ def _candidate_records(runs_dir: Path):
                             run_record["lineage"] = _read(lineage_file)
                         except (OSError, ValueError):
                             run_record["lineage"] = {}
-                    if not run_record:
+                    if not (run_record.get("answer") or run_record.get("output")):
                         # Native Harness II rollout directories keep the selected
                         # deliverable and full trajectory as plain-text artifacts.
                         answer_file = run_dir / "answer.txt"
