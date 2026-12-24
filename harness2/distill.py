@@ -213,6 +213,12 @@ def _candidate_records(runs_dir: Path):
                                 break
                             except (OSError, ValueError):
                                 pass
+                    lineage_file = run_dir / "lineage.json"
+                    if lineage_file.is_file():
+                        try:
+                            run_record["lineage"] = _read(lineage_file)
+                        except (OSError, ValueError):
+                            run_record["lineage"] = {}
                     if not run_record:
                         # Native Harness II rollout directories keep the selected
                         # deliverable and full trajectory as plain-text artifacts.
@@ -297,6 +303,7 @@ def distill(runs: Path, out: Path, fmt: str, policy_path: Path, dry_run: bool = 
         run = dict(original)
         reasons = []
         verified, verify_reasons, evidence = _verification(run, run_dir)
+        run = {**evidence, **run}
         reasons.extend(verify_reasons)
         reasons.extend(_policy_reasons(run, policy))
         reasons.extend(_scope_reasons(run, policy))
